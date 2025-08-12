@@ -2,6 +2,7 @@ package com.nmquan.integrateauth.repository;
 
 import com.nmquan.integrateauth.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -10,4 +11,7 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
+
+    @Query("SELECT u FROM User u where u.email = :email AND u.provider LIKE '%LOCAL%'")
+    Optional<User> findByEmailLogin(String email);
 }

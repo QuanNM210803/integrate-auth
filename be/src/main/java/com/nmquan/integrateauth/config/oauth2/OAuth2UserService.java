@@ -1,6 +1,5 @@
-package com.nmquan.integrateauth.config;
+package com.nmquan.integrateauth.config.oauth2;
 
-import com.nmquan.integrateauth.config.user.CustomUserDetails;
 import com.nmquan.integrateauth.entity.User;
 import com.nmquan.integrateauth.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,8 +9,12 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 @Service
-public class CustomOAuth2UserService extends DefaultOAuth2UserService {
+public class OAuth2UserService extends DefaultOAuth2UserService {
 
     @Autowired
     private UserRepository userRepository;
@@ -24,6 +27,19 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         String name = oAuth2User.getAttribute("name");
 
         User user = userRepository.findByEmail(email)
+                .map(existingUser -> {
+                    String currentProvider = existingUser.getProvider();
+                    if (currentProvider == null || currentProvider.isEmpty()) {
+                        existingUser.setProvider("GOOGLE");
+                    } else {
+                        List<String> providers = new ArrayList<>(Arrays.asList(currentProvider.split(",")));
+                        if (!providers.contains("GOOGLE")) {
+                            providers.add("GOOGLE");
+                            existingUser.setProvider(String.join(",", providers));
+                        }
+                    }
+                    return userRepository.save(existingUser);
+                })
                 .orElseGet(() -> {
                     User newUser = new User();
                     newUser.setEmail(email);
@@ -31,7 +47,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                     newUser.setProvider("GOOGLE");
                     return userRepository.save(newUser);
                 });
-
-        return new CustomUserDetails(user, oAuth2User.getAttributes());
+        return user;
     }
 }
